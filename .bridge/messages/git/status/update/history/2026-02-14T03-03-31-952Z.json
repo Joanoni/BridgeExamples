@@ -1,0 +1,14 @@
+{
+  "startTime": "12:26:21 PM",
+  "branch": "main",
+  "files": {
+    "changed": 4,
+    "list": [
+      ".gitignore",
+      "teste_file.txt",
+      "teste_folder/teste_folder_file.txt",
+      "teste_folder/teste_folder_file2.txt"
+    ]
+  },
+  "history": []
+}

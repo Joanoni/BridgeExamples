@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<!-- @BLOCK:START(head) -->
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>App Reloader</title>
+</head>
+<!-- @BLOCK:END(head) -->
+
+<!-- @BLOCK:START(styles) -->
+<style>
+    body {
+        font-family: var(--vscode-font-family);
+        color: var(--vscode-foreground);
+        font-size: var(--vscode-font-size);
+        padding: 10px;
+    }
+    h3 {
+        margin-top: 0;
+        margin-bottom: 10px;
+    }
+    ul {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+    }
+    .app-item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 6px 0;
+        border-bottom: 1px solid var(--vscode-editorGroup-border);
+    }
+    .app-item:last-child {
+        border-bottom: none;
+    }
+    .app-name {
+        font-family: var(--vscode-editor-font-family);
+    }
+    .reload-button {
+        background-color: var(--vscode-button-background);
+        color: var(--vscode-button-foreground);
+        border: 1px solid var(--vscode-button-border, transparent);
+        padding: 4px 8px;
+        cursor: pointer;
+        border-radius: 2px;
+    }
+    .reload-button:hover {
+        background-color: var(--vscode-button-hoverBackground);
+    }
+    #status-message {
+        color: var(--vscode-descriptionForeground);
+    }
+</style>
+<!-- @BLOCK:END(styles) -->
+
+<!-- @BLOCK:START(body) -->
+<body>
+    <!-- @BLOCK:START(body:header) -->
+    <h3>App Reloader</h3>
+    <!-- @BLOCK:END(body:header) -->
+
+    <!-- @BLOCK:START(body:app-list) -->
+    <ul id="running-apps-list"></ul>
+    <!-- @BLOCK:END(body:app-list) -->
+
+    <!-- @BLOCK:START(body:status-message) -->
+    <p id="status-message">Loading running apps...</p>
+    <!-- @BLOCK:END(body:status-message) -->
+</body>
+<!-- @BLOCK:END(body) -->
+
+<!-- @BLOCK:START(script) -->
+<script>
+    // @BLOCK:START(script:dom-elements)
+    const listEl = document.getElementById('running-apps-list');
+    const statusEl = document.getElementById('status-message');
+    // @BLOCK:END(script:dom-elements)
+
+    // @BLOCK:START(script:ui-listeners)
+    // Use event delegation for button clicks for better performance.
+    listEl.addEventListener('click', (event) => {
+        // @BLOCK:START(script:ui-listeners:click-handler)
+        const target = event.target;
+        if (target.classList.contains('reload-button')) {
+            const appName = target.dataset.appName;
+            if (appName) {
+                bridge.postMessage('app-reloader:reload:request', { appName });
+            }
+        }
+        // @BLOCK:END(script:ui-listeners:click-handler)
+    });
+    // @BLOCK:END(script:ui-listeners)
+
+    // @BLOCK:START(script:host-listeners)
+    window.addEventListener('message', event => {
+        // @BLOCK:START(script:host-listeners:message-handler)
+        const { event: eventName, payload } = event.data;
+
+        if (eventName === 'app-reloader:running-list:update') {
+            render(payload);
+        }
+        // @BLOCK:END(script:host-listeners:message-handler)
+    });
+    // @BLOCK:END(script:host-listeners)
+
+    // @BLOCK:START(script:render)
+    function render(payload) {
+        // @BLOCK:START(script:render:execution)
+        listEl.innerHTML = ''; // Clear previous list
+
+        if (payload.error) {
+            // @BLOCK:START(script:render:execution:error-handling)
+            statusEl.textContent = `Error: ${payload.error}`;
+            return;
+            // @BLOCK:END(script:render:execution:error-handling)
+        }
+
+        const runningApps = payload.runningApps || [];
+
+        if (runningApps.length === 0) {
+            // @BLOCK:START(script:render:execution:empty-state)
+            statusEl.textContent = 'No other apps are currently running.';
+            // @BLOCK:END(script:render:execution:empty-state)
+        } else {
+            // @BLOCK:START(script:render:execution:list-population)
+            statusEl.textContent = '';
+            runningApps.forEach(appName => {
+                const itemEl = document.createElement('li');
+                itemEl.className = 'app-item';
+                itemEl.innerHTML = `
+                    <span class="app-name">${appName}</span>
+                    <button class="reload-button" data-app-name="${appName}">Reload</button>
+                `;
+                listEl.appendChild(itemEl);
+            });
+            // @BLOCK:END(script:render:execution:list-population)
+        }
+        // @BLOCK:END(script:render:execution)
+    }
+    // @BLOCK:END(script:render)
+</script>
+<!-- @BLOCK:END(script) -->
+</html>

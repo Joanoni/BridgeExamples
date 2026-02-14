@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<!-- @BLOCK:START(head) -->
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Git Dashboard</title>
+</head>
+<!-- @BLOCK:END(head) -->
+<!-- @BLOCK:START(styles) -->
+<style>
+    body {
+        font-family: var(--vscode-font-family);
+        color: var(--vscode-foreground);
+        font-size: var(--vscode-font-size);
+        padding: 10px;
+    }
+    h3 {
+        margin-top: 0;
+        margin-bottom: 5px;
+        font-size: 1.1em;
+    }
+    ul {
+        list-style: none;
+        padding-left: 5px;
+        margin-top: 5px;
+    }
+    li {
+        padding: 2px 0;
+    }
+    .section {
+        margin-bottom: 20px;
+    }
+    .meta-info {
+        font-size: 0.9em;
+        color: var(--vscode-descriptionForeground);
+        margin-bottom: 15px;
+    }
+    .commit-hash {
+        font-family: var(--vscode-editor-font-family);
+        color: var(--vscode-gitDecoration-modifiedResourceForeground);
+        margin-right: 8px;
+    }
+    .error {
+        color: var(--vscode-errorForeground);
+    }
+    /* Hide elements by default until data arrives */
+    #main-content { display: none; }
+    #error-message { display: none; }
+</style>
+<!-- @BLOCK:END(styles) -->
+<!-- @BLOCK:START(body) -->
+<body>
+    <!-- @BLOCK:START(body:main-content) -->
+    <div id="main-content">
+        <!-- @BLOCK:START(body:main-content:branch) -->
+        <div class="section">
+            <h3>Branch</h3>
+            <span id="branch-name"></span>
+        </div>
+        <!-- @BLOCK:END(body:main-content:branch) -->
+
+        <!-- @BLOCK:START(body:main-content:changed-files) -->
+        <div class="section">
+            <h3>Changed Files (<span id="changed-files-count">0</span>)</h3>
+            <ul id="files-list"></ul>
+        </div>
+        <!-- @BLOCK:END(body:main-content:changed-files) -->
+
+        <!-- @BLOCK:START(body:main-content:commit-history) -->
+        <div class="section">
+            <h3>Recent Commits</h3>
+            <ul id="commit-history"></ul>
+        </div>
+        <!-- @BLOCK:END(body:main-content:commit-history) -->
+
+        <!-- @BLOCK:START(body:main-content:meta-info) -->
+        <div class="meta-info">
+            Process started at: <span id="start-time"></span>
+        </div>
+        <!-- @BLOCK:END(body:main-content:meta-info) -->
+    </div>
+    <!-- @BLOCK:END(body:main-content) -->
+
+    <!-- @BLOCK:START(body:error-message) -->
+    <div id="error-message" class="error"></div>
+    <!-- @BLOCK:END(body:error-message) -->
+</body>
+<!-- @BLOCK:END(body) -->
+<!-- @BLOCK:START(script) -->
+<script>
+    // @BLOCK:START(script:dom-elements)
+    // ARCHITECTURAL NOTE [UI Communication]:
+    // UIs in Bridge receive messages from the Host via the standard browser `window.addEventListener`.
+    // The `event.data` object contains the `event` name and `payload` sent from any App.
+    
+    const mainContentEl = document.getElementById('main-content');
+    const errorEl = document.getElementById('error-message');
+    
+    const branchNameEl = document.getElementById('branch-name');
+    const changedFilesCountEl = document.getElementById('changed-files-count');
+    const filesListEl = document.getElementById('files-list');
+    const commitHistoryEl = document.getElementById('commit-history');
+    const startTimeEl = document.getElementById('start-time'); // Get the new element
+    // @BLOCK:END(script:dom-elements)
+
+    // @BLOCK:START(script:host-listeners)
+    window.addEventListener('message', event => {
+        // @BLOCK:START(script:host-listeners:message-handler)
+        const { event: eventName, payload } = event.data;
+
+        if (eventName === 'git:status:update') {
+            render(payload);
+        }
+        // @BLOCK:END(script:host-listeners:message-handler)
+    });
+    // @BLOCK:END(script:host-listeners)
+
+    // @BLOCK:START(script:render)
+    function render(payload) {
+        // @BLOCK:START(script:render:execution)
+        // Handle error case (e.g., not a git repo)
+        if (payload.error) {
+            // @BLOCK:START(script:render:execution:error-handling)
+            mainContentEl.style.display = 'none';
+            errorEl.style.display = 'block';
+            errorEl.textContent = payload.error;
+            return;
+            // @BLOCK:END(script:render:execution:error-handling)
+        }
+
+        // @BLOCK:START(script:render:execution:show-content)
+        // Show main content if no error
+        mainContentEl.style.display = 'block';
+        errorEl.style.display = 'none';
+        // @BLOCK:END(script:render:execution:show-content)
+
+        // @BLOCK:START(script:render:execution:populate-data)
+        // Render start time
+        startTimeEl.textContent = payload.startTime;
+
+        // Render branch and file counts
+        branchNameEl.textContent = payload.branch;
+        changedFilesCountEl.textContent = payload.files.changed;
+
+        // Render file list
+        if (payload.files.list.length > 0) {
+            filesListEl.innerHTML = payload.files.list.map(file => `<li>${file}</li>`).join('');
+        } else {
+            filesListEl.innerHTML = '<li>No changes</li>';
+        }
+        
+        // Render commit history
+        if (payload.history.length > 0) {
+            commitHistoryEl.innerHTML = payload.history.map(commit => `
+                <li>
+                    <span class="commit-hash">${commit.hash}</span>
+                    <span>${commit.subject} (${commit.relativeTime})</span>
+                </li>
+            `).join('');
+        } else {
+            commitHistoryEl.innerHTML = '<li>No commits found</li>';
+        }
+        // @BLOCK:END(script:render:execution:populate-data)
+        // @BLOCK:END(script:render:execution)
+    }
+    // @BLOCK:END(script:render)
+</script>
+<!-- @BLOCK:END(script) -->
+</html>

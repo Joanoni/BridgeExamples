@@ -1,0 +1,16 @@
+{
+    "app": {
+        "path": "apps/",
+        "onStart": "git-monitor.app.js"
+    },
+    "script": {
+        "path": "scripts/"
+    },
+    "ui": {
+        "path": "ui/"
+    },
+    "message": {
+        "path": "messages/",
+        "maxHistory": 3
+    }
+}
